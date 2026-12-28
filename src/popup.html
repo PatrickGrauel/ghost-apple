@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Ghost Apple</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <header>
+      <img src="icon.svg" alt="" width="34" height="34">
+      <div>
+        <h1 id="title">Ghost Apple</h1>
+        <p id="subtitle"></p>
+      </div>
+    </header>
+
+    <div id="notice" role="status">
+      <span id="notice-text">Checking iCloud…</span>
+      <button id="notice-action" class="primary" type="button" hidden></button>
+    </div>
+
+    <main id="main" hidden>
+      <ul id="here" class="addresses" aria-labelledby="title"></ul>
+
+      <form id="create">
+        <div class="line">
+          <input id="label" aria-label="Label for a new decoy" required autocomplete="off" spellcheck="false" placeholder="Label, such as example.com">
+          <button id="suggest" type="submit">New decoy</button>
+        </div>
+        <div id="confirm" hidden>
+          <output id="suggestion" for="label"></output>
+          <button id="reserve" class="primary" type="button">Create this address</button>
+        </div>
+      </form>
+
+      <section id="others">
+        <input id="search" type="search" autocomplete="off" spellcheck="false">
+        <ul id="addresses" class="addresses" aria-label="Addresses"></ul>
+        <p id="empty" role="status" hidden>No matches</p>
+      </section>
+      <p id="session"></p>
+    </main>
+
+    <template id="row">
+      <li>
+        <span class="initial" aria-hidden="true"></span>
+        <div class="text"><strong></strong><span></span></div>
+        <button type="button" class="copy">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <g class="icon-copy"><rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M3.5 10.5A1.5 1.5 0 0 1 2.5 9V4.5a2 2 0 0 1 2-2H9a1.5 1.5 0 0 1 1.5 1"/></g>
+            <path class="icon-done" d="m3 8.5 3.200 3.200L13 5"/>
+          </svg>
+        </button>
+      </li>
+    </template>
+    <script src="popup.js"></script>
+  </body>
+</html>
