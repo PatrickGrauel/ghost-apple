@@ -104,9 +104,13 @@ export class ICloudClient {
 
   /** All addresses, newest first. */
   async list(): Promise<Address[]> {
-    const result = await this.#call("GET", "/v2/hme/list");
-    if (!Array.isArray(result.hmeEmails)) throw unexpected("no address list in the reply");
-    return result.hmeEmails.map(parseAddress).sort((a, b) => b.createdAt - a.createdAt);
+    return (await this.#entries()).map(parseAddress).sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  async #entries(): Promise<unknown[]> {
+    const { hmeEmails } = await this.#call("GET", "/v2/hme/list");
+    if (!Array.isArray(hmeEmails)) throw unexpected("no address list in the reply");
+    return hmeEmails;
   }
 
   /** Asks Apple for a candidate. Nothing exists on the account until reserve(). */
@@ -131,6 +135,19 @@ export class ICloudClient {
       }
       throw error;
     }
+  }
+
+  async relabel(id: string, label: string): Promise<void> {
+    // Apple stores the label and the note together, so send the note back as it
+    // is now. Otherwise a note written elsewhere could be lost.
+    const entry = (await this.#entries()).find((entry) => isObject(entry) && entry.anonymousId === id);
+    if (!isObject(entry)) throw unexpected("the address no longer exists");
+    await this.#call("POST", "/v1/hme/updateMetaData", { anonymousId: id, label, note: entry.note });
+  }
+
+  /** While an address is inactive, Apple does not forward its mail. */
+  async setActive(id: string, active: boolean): Promise<void> {
+    await this.#call("POST", `/v1/hme/${active ? "reactivate" : "deactivate"}`, { anonymousId: id });
   }
 
   async #getService() {
@@ -167,7 +184,8 @@ export class ICloudClient {
     }
 
     const { status, ok, body } = reply;
-    if (ok && body?.success === true && isObject(body.result)) return body.result;
+    // Changes may be confirmed without a result. Callers check the fields they need.
+    if (ok && body?.success === true) return isObject(body.result) ? body.result : {};
 
     const error = isObject(body?.error) ? body.error : {};
     const message = typeof error.errorMessage === "string" ? error.errorMessage : "";

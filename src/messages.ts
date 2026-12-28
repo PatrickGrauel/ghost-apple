@@ -9,6 +9,8 @@ export interface Requests {
   load: { params: object; result: Snapshot };
   suggest: { params: object; result: string };
   reserve: { params: { email: string; label: string }; result: Address };
+  relabel: { params: { id: string; label: string }; result: undefined };
+  setActive: { params: { id: string; active: boolean }; result: undefined };
   /** The address already made for the site of the tab that asks, if any. */
   lookup: { params: object; result: Address | undefined };
   /**
@@ -27,6 +29,13 @@ export interface Failure {
 }
 
 export type Response<T> = { ok: true; value: T } | { ok: false; error: Failure };
+
+/** Sent to web pages when the user picks the menu item or presses the shortcut. */
+export interface FillRequest {
+  type: "fill";
+  /** Set if the page or frame is known. Otherwise only the one with the focus should react. */
+  thisFrame: boolean;
+}
 
 export async function send<T extends keyof Requests>(
   type: T,

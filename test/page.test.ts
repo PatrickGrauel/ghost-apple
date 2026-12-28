@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type FieldInfo, isEmailField } from "../src/email-field.ts";
+import { canHoldEmail, type FieldInfo, isEmailField } from "../src/email-field.ts";
 import { addressesFor, siteLabel } from "../src/site.ts";
 import { visibleBox } from "../src/visible-box.ts";
 
@@ -64,4 +64,10 @@ test("the button follows the box a site draws, not an input sticking out of it",
 
   assert.equal(visibleBox(input, [box(20, 400, 500, 480), label]), input, "a normal field");
   assert.equal(visibleBox(input, [box(0, 0, 0, 0), box(32, 436, 60, 470)]), input, "unrelated small elements");
+});
+
+test("on request, an address can go in any text field but not in others", () => {
+  const field = (type: string, editable = true) => canHoldEmail({ type, editable, autocomplete: "", hints: [] });
+  assert.ok(field("text") && field("email"));
+  assert.ok(!field("password") && !field("number") && !field("text", false));
 });

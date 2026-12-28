@@ -70,7 +70,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 .addresses { overflow-y: auto; list-style: none; scrollbar-width: thin; }
 #here { max-height: 132px; }
 #addresses { max-height: 220px; margin-top: 6px; }
-.addresses li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.addresses li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 0; }
 .initial {
   flex: none;
   width: 28px;
@@ -88,9 +88,16 @@ button:disabled { cursor: default; opacity: 0.55; }
 .inactive .initial { opacity: 0.5; }
 .inactive strong { color: var(--muted); }
 
-.copy { display: grid; margin-right: 3px; padding: 6px; border-color: transparent; background: none; }
-.copy:hover { background: var(--raised); }
+.copy, .edit { display: grid; padding: 6px; border-color: transparent; background: none; }
+.copy { margin-right: -8px; }
+.edit { margin-right: 3px; color: var(--muted); }
+.copy:hover, .edit:hover, .edit[aria-expanded="true"] { background: var(--raised); }
 .copy:not(.done) .icon-done, .copy.done .icon-copy { display: none; }
+
+.editor { display: grid; flex-basis: 100%; gap: 8px; margin: 0 3px 4px 0; padding: 10px; border-radius: 9px; background: var(--raised); }
+.editor .line { align-items: center; }
+.editor input, .editor button:not(.primary) { background: var(--bg); }
+.question { flex: 1; color: var(--muted); font-size: 12px; }
 
 #empty, #session { color: var(--muted); font-size: 12px; }
 #empty { padding: 10px 0 4px; text-align: center; }

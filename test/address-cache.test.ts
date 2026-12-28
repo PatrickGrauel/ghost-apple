@@ -79,3 +79,15 @@ test("clearing forgets everything", async () => {
   await cache.clear();
   assert.equal(await cache.peek(), undefined);
 });
+
+test("a change is kept, also when an older answer arrives after it", async () => {
+  const { state, cache } = setup();
+  await cache.get();
+  let arrive = (_: Snapshot) => {};
+  state.answer = () => new Promise((resolve) => (arrive = resolve));
+  const refresh = cache.refresh();
+  await cache.update("a", { active: false });
+  arrive(list("a"));
+  await refresh;
+  assert.equal((await cache.peek())?.addresses[0]?.active, false);
+});

@@ -178,3 +178,34 @@ test("the origin rule only covers this extension's own requests to iCloud", () =
     resourceTypes: ["xmlhttprequest"],
   });
 });
+
+const UPDATE = `POST ${MAIL}/v1/hme/updateMetaData`;
+const lastBody = (calls: { init: RequestInit }[]) => JSON.parse(String(calls.at(-1)?.init.body));
+
+test("relabel keeps the note that is on the account", async () => {
+  const entries = [older, { ...newer, note: "written on an iPhone" }];
+  const { client, calls } = setup({ [LIST]: success({ hmeEmails: entries }), [UPDATE]: success({}) });
+  await client.relabel("a2", "forum.example");
+  assert.deepEqual(lastBody(calls), { anonymousId: "a2", label: "forum.example", note: "written on an iPhone" });
+});
+
+test("relabel changes nothing if the address is gone", async () => {
+  const { client, keys } = setup({ [LIST]: success({ hmeEmails: [older] }) });
+  await rejectsWith(client.relabel("a2", "forum.example"), "unexpected");
+  assert.deepEqual(keys(), [VALIDATE, LIST]);
+});
+
+test("addresses are turned off and on by ID, also when the reply has no result", async () => {
+  for (const [active, path] of [[false, "deactivate"], [true, "reactivate"]] as const) {
+    const key = `POST ${MAIL}/v1/hme/${path}`;
+    const { client, calls, keys } = setup({ [key]: { json: { success: true } } });
+    await client.setActive("a2", active);
+    assert.deepEqual(keys(), [VALIDATE, key]);
+    assert.deepEqual(lastBody(calls), { anonymousId: "a2" });
+  }
+});
+
+test("a refused change is reported", async () => {
+  const { client } = setup({ [`POST ${MAIL}/v1/hme/deactivate`]: failure({ errorCode: 1 }) });
+  await rejectsWith(client.setActive("a2", false), "unexpected");
+});

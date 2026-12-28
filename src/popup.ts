@@ -1,7 +1,7 @@
-import type { Snapshot } from "./address-cache.ts";
+import { type Snapshot, withChanges } from "./address-cache.ts";
 import { failureText } from "./failure-text.ts";
 import { type Address, HOST_PERMISSION, SIGN_IN_URL } from "./icloud/client.ts";
-import { type Failure, send } from "./messages.ts";
+import { type Failure, type Response, send } from "./messages.ts";
 import { addressesFor, siteLabel } from "./site.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -17,6 +17,7 @@ const suggestion = $("suggestion");
 const reserve = $<HTMLButtonElement>("reserve");
 const search = $<HTMLInputElement>("search");
 const rowTemplate = $<HTMLTemplateElement>("row");
+const editorTemplate = $<HTMLTemplateElement>("editor");
 
 let addresses: Address[] = [];
 let site = "";
@@ -43,13 +44,13 @@ const allow = (origin: string): Action => ({
   },
 });
 
-function describe(error: Failure): [string, Action] {
+function describe(error: Failure, retry: Action = tryAgain): [string, Action] {
   const actions: Partial<Record<Failure["kind"], Action>> = {
     "signed-out": openICloud,
     "no-icloud-plus": openICloud,
     "no-permission": allow(HOST_PERMISSION),
   };
-  return [failureText(error), actions[error.kind] ?? tryAgain];
+  return [failureText(error), actions[error.kind] ?? retry];
 }
 
 function showNotice(text: string, action?: Action): void {
@@ -92,7 +93,9 @@ function showList({ session, addresses: list }: Snapshot): void {
       : "";
   if (first) notice.hidden = true;
   main.hidden = false;
-  // Redrawing would take the focus away, so only do it if something changed.
+  // Redrawing would take the focus away, so only do it if something changed,
+  // and not while an address is being edited.
+  if (!first && document.querySelector(".editor")) return;
   if (!first && JSON.stringify(list) === JSON.stringify(addresses)) return;
 
   const focusLost = first || $("here").contains(document.activeElement);
@@ -141,6 +144,7 @@ function row(address: Address): Node {
   find("strong").textContent = address.active ? name : `${name} (inactive)`;
   find(".text span").textContent = address.email;
   find(".text").title = `${name}\n${address.email}`;
+  find("li").dataset.id = address.id;
   find("li").classList.toggle("inactive", !address.active);
 
   const copyButton = find<HTMLButtonElement>(".copy");
@@ -155,7 +159,82 @@ function row(address: Address): Node {
       copyButton.setAttribute("aria-label", `Copy ${address.email}`);
     }, 1500);
   });
+
+  const editButton = find<HTMLButtonElement>(".edit");
+  editButton.setAttribute("aria-label", `Edit ${address.email}`);
+  editButton.addEventListener("click", () => {
+    const opening = editButton.ariaExpanded !== "true";
+    closeEditor();
+    if (opening) openEditor(address, editButton);
+  });
   return item;
+}
+
+function closeEditor(): void {
+  const editor = document.querySelector(".editor");
+  editor?.parentElement?.querySelector(".edit")?.setAttribute("aria-expanded", "false");
+  editor?.remove();
+}
+
+function openEditor(address: Address, editButton: HTMLButtonElement): void {
+  const editor = (editorTemplate.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLFormElement;
+  const find = <T extends HTMLElement>(selector: string) => editor.querySelector<T>(selector)!;
+  const newLabel = find<HTMLInputElement>(".new-label");
+  const question = find(".question");
+  const toggle = find<HTMLButtonElement>(".toggle");
+  const cancel = find<HTMLButtonElement>(".cancel");
+  newLabel.value = address.label;
+
+  /** Turning an address off stops its mail, so that takes a second click. */
+  const ask = (sure: boolean) => {
+    question.textContent = sure
+      ? "Its mail will stop reaching you."
+      : address.active
+        ? "Forwards mail to you"
+        : "Off: its mail doesn't reach you";
+    toggle.textContent = address.active ? "Deactivate" : "Reactivate";
+    toggle.classList.toggle("primary", sure);
+    cancel.hidden = !sure;
+    if (sure) cancel.focus();
+  };
+  ask(false);
+
+  const save = async (changes: Partial<Address>, message: string, request: () => Promise<Response<undefined>>) => {
+    await whileBusy(async () => {
+      const reply = await request();
+      if (!reply.ok) {
+        return showNotice(...describe(reply.error, { text: "Try again", run: () => save(changes, message, request) }));
+      }
+      addresses = withChanges(addresses, address.id, changes);
+      renderAddresses();
+      showNotice(message);
+      // The row was drawn anew, perhaps in the other list.
+      document.querySelector<HTMLElement>(`[data-id="${CSS.escape(address.id)}"] .edit`)?.focus();
+    }, [...editor.querySelectorAll<HTMLInputElement | HTMLButtonElement>("input, button")]);
+  };
+
+  editor.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = newLabel.value.trim();
+    if (!text) return;
+    if (text === address.label) return closeEditor();
+    void save({ label: text }, "Label saved", () => send("relabel", { id: address.id, label: text }));
+  });
+  toggle.addEventListener("click", () => {
+    if (address.active && cancel.hidden) return ask(true);
+    const active = !address.active;
+    const message = `${active ? "Reactivated" : "Deactivated"} ${address.email}`;
+    void save({ active }, message, () => send("setActive", { id: address.id, active }));
+  });
+  cancel.addEventListener("click", () => {
+    ask(false);
+    toggle.focus();
+  });
+
+  editButton.setAttribute("aria-expanded", "true");
+  editButton.parentElement!.append(editor);
+  newLabel.focus();
+  editor.scrollIntoView({ block: "nearest" });
 }
 
 /** A steady colour per label, so that sites are easy to tell apart. */
@@ -170,9 +249,11 @@ async function copyFromNotice(email: string): Promise<void> {
   noticeAction.textContent = "Copied";
 }
 
-/** Runs one request with the form locked, so that a double click cannot create two addresses. */
-async function whileBusy(work: () => Promise<void>): Promise<void> {
-  const controls = [label, suggest, reserve];
+/** Runs one request with the form locked, so that a double click cannot send anything twice. */
+async function whileBusy(
+  work: () => Promise<void>,
+  controls: (HTMLInputElement | HTMLButtonElement)[] = [label, suggest, reserve],
+): Promise<void> {
   for (const control of controls) control.disabled = true;
   notice.hidden = true;
   try {

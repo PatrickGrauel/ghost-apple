@@ -20,6 +20,10 @@ const FRESH_MS = 5 * 60_000;
 /** Up to this age it is still used at once, while a new one is fetched. */
 const USABLE_MS = 60 * 60_000;
 
+export function withChanges(addresses: Address[], id: string, changes: Partial<Address>): Address[] {
+  return addresses.map((address) => (address.id === id ? { ...address, ...changes } : address));
+}
+
 /** The address list as last seen, so that iCloud is asked rarely and nobody has to wait for it. */
 export class AddressCache {
   readonly #fetch: () => Promise<Snapshot>;
@@ -60,7 +64,7 @@ export class AddressCache {
   async #load(): Promise<Snapshot> {
     const changes = this.#changes;
     const snapshot = await this.#fetch();
-    // An address was created meanwhile, so this answer may lack it.
+    // Something was created or changed meanwhile, so this answer may be outdated.
     if (changes !== this.#changes) return (await this.#store.get()) ?? snapshot;
     await this.#store.set({ ...snapshot, at: this.#now() });
     return snapshot;
@@ -70,6 +74,12 @@ export class AddressCache {
     this.#changes++;
     const entry = await this.#store.get();
     if (entry) await this.#store.set({ ...entry, addresses: [address, ...entry.addresses] });
+  }
+
+  async update(id: string, changes: Partial<Address>): Promise<void> {
+    this.#changes++;
+    const entry = await this.#store.get();
+    if (entry) await this.#store.set({ ...entry, addresses: withChanges(entry.addresses, id, changes) });
   }
 
   async clear(): Promise<void> {

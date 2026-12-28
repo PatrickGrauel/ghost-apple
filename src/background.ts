@@ -1,6 +1,6 @@
 import { AddressCache, type Store } from "./address-cache.ts";
 import { type Address, HOST_PERMISSION, ICloudClient, ICloudError, originRule, SIGN_IN_URL } from "./icloud/client.ts";
-import type { Request, Response } from "./messages.ts";
+import type { FillRequest, Request, Response } from "./messages.ts";
 import { addressesFor, siteLabel } from "./site.ts";
 
 const icloud = new ICloudClient();
@@ -33,6 +33,30 @@ async function reserve(email: string, label: string): Promise<Address> {
 
 // Fetch the list once when the browser starts, so that the first use is quick too.
 chrome.runtime.onStartup.addListener(() => void respond({ type: "load" }, ""));
+
+// The menu item and the shortcut do the same as clicking the icon in a field.
+// Both APIs are missing until the browser has read the manifest of an update.
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus?.removeAll(() => {
+    chrome.contextMenus.create({
+      id: "fill",
+      title: "Fill in a decoy address",
+      contexts: ["editable"],
+      documentUrlPatterns: ["https://*/*"],
+    });
+  });
+});
+chrome.contextMenus?.onClicked.addListener((info, tab) => void fillIn(tab, info.frameId));
+chrome.commands?.onCommand.addListener((_command, tab) => void fillIn(tab));
+
+async function fillIn(tab: chrome.tabs.Tab | undefined, frameId?: number): Promise<void> {
+  const request: FillRequest = { type: "fill", thisFrame: frameId !== undefined };
+  const filled =
+    tab?.id !== undefined &&
+    (await chrome.tabs.sendMessage(tab.id, request, frameId === undefined ? {} : { frameId }).catch(() => false));
+  // No field to fill, or a page that Ghost Apple cannot reach: offer the popup instead.
+  if (!filled) await chrome.action.openPopup().catch(() => {});
+}
 
 // iCloud calls run here rather than in the popup, so that closing the popup
 // cannot interrupt the creation of an address.
@@ -78,6 +102,12 @@ async function handle(request: Exclude<Request, { type: "openICloud" | "peek" }>
       return icloud.suggest();
     case "reserve":
       return reserve(request.email, request.label);
+    case "relabel":
+      await icloud.relabel(request.id, request.label);
+      return cache.update(request.id, { label: request.label });
+    case "setActive":
+      await icloud.setActive(request.id, request.active);
+      return cache.update(request.id, { active: request.active });
     case "lookup":
       return addressesFor(site, (await cache.get()).addresses)[0];
     case "create": {

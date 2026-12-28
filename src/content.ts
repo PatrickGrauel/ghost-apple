@@ -1,8 +1,8 @@
-import { describeField, isEmailField } from "./email-field.ts";
+import { canHoldEmail, describeField, isEmailField } from "./email-field.ts";
 import { failureText } from "./failure-text.ts";
 import iconSource from "./icon.svg";
 import type { Address } from "./icloud/client.ts";
-import { type Failure, send } from "./messages.ts";
+import { type Failure, type FillRequest, send } from "./messages.ts";
 import { type Box, visibleBox } from "./visible-box.ts";
 
 /*
@@ -163,6 +163,24 @@ function fill(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
+
+/** The focused element, also inside a page's own web components. */
+function focused(): Element | null {
+  let element = document.activeElement;
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  return element;
+}
+
+// From the menu item or the shortcut. Web pages cannot send these messages.
+chrome.runtime.onMessage.addListener((request: FillRequest, _sender, sendResponse) => {
+  if (request.type !== "fill" || !(request.thisFrame || document.hasFocus())) return;
+  const target = focused();
+  if (!(target instanceof HTMLInputElement) || !canHoldEmail(describeField(target))) return;
+  sendResponse(true);
+  if (busy) return;
+  field = target;
+  void create(false);
+});
 
 // composedPath also finds fields inside a page's own web components.
 const innermost = (event: Event) => event.composedPath()[0];

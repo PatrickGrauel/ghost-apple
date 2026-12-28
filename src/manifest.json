@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Ghost Apple",
   "description": "Create and manage your iCloud Hide My Email addresses.",
-  "permissions": ["activeTab", "declarativeNetRequestWithHostAccess", "storage"],
+  "permissions": ["activeTab", "contextMenus", "declarativeNetRequestWithHostAccess", "storage"],
   "host_permissions": ["https://*.icloud.com/*"],
   "background": { "scripts": ["background.js"] },
   "content_scripts": [
@@ -13,6 +13,12 @@
       "all_frames": true
     }
   ],
+  "commands": {
+    "fill": {
+      "suggested_key": { "default": "Alt+Shift+G", "mac": "MacCtrl+Shift+G" },
+      "description": "Fill in a decoy address"
+    }
+  },
   "action": {
     "default_title": "Ghost Apple",
     "default_popup": "popup.html",

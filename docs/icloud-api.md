@@ -10,8 +10,8 @@ Apple does not document this API, and it can change at any time. Last checked 20
 | `GET {mail server}/v2/hme/list` | List addresses |
 | `POST {mail server}/v1/hme/generate` | Suggest an address. Creates nothing. |
 | `POST {mail server}/v1/hme/reserve` with `hme`, `label`, `note` | Create the suggested address |
-| `POST {mail server}/v1/hme/updateMetaData` with `anonymousId`, `label`, `note` | Relabel (not used yet) |
-| `POST {mail server}/v1/hme/deactivate` or `reactivate` with `anonymousId` | Turn off or on (not used yet) |
+| `POST {mail server}/v1/hme/updateMetaData` with `anonymousId`, `label`, `note` | Relabel. The note is sent back unchanged, because both are stored together |
+| `POST {mail server}/v1/hme/deactivate` or `reactivate` with `anonymousId` | Turn off or on |
 
 ## What the evidence is
 
