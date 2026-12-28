@@ -50,3 +50,7 @@ Firefox only keeps add-ons signed by Mozilla. Signing is free and does not have 
 | All `https` sites | Notice when you enter an email field and show the button. Your address list is compared on your Mac. Apple is told the site only when you create an address. Does not run on Apple's own sites. |
 | `storage` | Remember the address list until the browser quits. |
 | `activeTab` | Read the current site's domain when you open the popup. |
+
+## Licence
+
+[MIT](LICENSE)

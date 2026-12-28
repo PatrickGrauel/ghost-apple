@@ -2,6 +2,7 @@
   "name": "ghost-apple",
   "version": "0.8.1",
   "private": true,
+  "license": "MIT",
   "description": "Create and manage iCloud Hide My Email addresses from the browser.",
   "type": "module",
   "engines": {
@@ -13,7 +14,7 @@
     "test": "node --test \"test/*.test.ts\"",
     "lint:firefox": "npx --yes web-ext@10 lint --source-dir dist/firefox --self-hosted",
     "package:firefox": "npx --yes web-ext@10 build --source-dir dist/firefox --overwrite-dest",
-    "package:source": "mkdir -p web-ext-artifacts && rm -f web-ext-artifacts/source.zip && zip -qr web-ext-artifacts/source.zip README.md docs package.json package-lock.json scripts src test tsconfig.json"
+    "package:source": "mkdir -p web-ext-artifacts && rm -f web-ext-artifacts/source.zip && zip -qr web-ext-artifacts/source.zip LICENSE README.md docs package.json package-lock.json scripts src test tsconfig.json"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",
