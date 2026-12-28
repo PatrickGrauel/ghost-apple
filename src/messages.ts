@@ -1,7 +1,7 @@
 import type { Snapshot } from "./address-cache.ts";
 import type { Address, ICloudErrorKind } from "./icloud/client.ts";
 
-/** What the popup can ask the background script to do, and what it gets back. */
+/** What the popup, the welcome page and web pages can ask the background script to do, and what it gets back. */
 export interface Requests {
   /** The list as last seen, without contacting iCloud. */
   peek: { params: object; result: Snapshot | undefined };

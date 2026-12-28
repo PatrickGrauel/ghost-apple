@@ -19,7 +19,7 @@ Apple does not document this API, and it can change at any time. Last checked 20
 
 - Without `Origin: https://www.icloud.com`, `validate` answers 421 `Invalid or missing Origin header`. With it, 421 `Missing X-APPLE-WEBAUTH-TOKEN cookie`. The status is the same, so the client reads the message.
 - `hme/list` behaves the same way with status 401.
-- The header rule works in Zen 1.28b (Gecko 162).
+- The header rule works in Zen 1.28b (Gecko 162). In Chrome 159 it works too: with the rule `validate` answers `Missing X-APPLE-WEBAUTH-TOKEN cookie`, without it `Invalid or missing Origin header`. Chrome attaches icloud.com cookies to these requests whatever their `SameSite` value.
 
 **From other projects' code and bug reports**, not confirmed here:
 

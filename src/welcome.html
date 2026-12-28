@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Welcome to Ghost Apple</title>
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="welcome.css">
+  </head>
+  <body>
+    <main>
+      <img src="icon.svg" alt="" width="72" height="72">
+      <h1>Welcome to Ghost Apple</h1>
+      <p class="lead">Give each website its own email address and keep your real one private. Mail still reaches you, and you can switch an address off at any time.</p>
+
+      <ol>
+        <li id="account">
+          <h2>Sign in to iCloud</h2>
+          <p role="status">Checking…</p>
+          <button class="primary" type="button" hidden></button>
+        </li>
+        <li id="access">
+          <h2>Allow the button in email fields</h2>
+          <p role="status">Checking…</p>
+          <button class="primary" type="button" hidden></button>
+        </li>
+        <li id="use">
+          <h2>Use your first decoy</h2>
+          <p>Click into an email field on any website, then click the ghost apple.</p>
+          <div class="field" aria-hidden="true"><span>Email</span><img src="icon.svg" alt="" width="24" height="24"></div>
+          <p id="shortcut" hidden>You can also press <kbd></kbd> in the field.</p>
+          <p id="pin" hidden>To see all your addresses, open Ghost Apple from the browser's extensions menu. Pin it there to keep it in the toolbar.</p>
+        </li>
+      </ol>
+
+      <p class="note">You sign in on Apple's own page, so Ghost Apple never sees your password. Your addresses are saved in your Apple account. Hide My Email needs an iCloud+ subscription. Ghost Apple is not affiliated with Apple.</p>
+    </main>
+    <script src="welcome.js"></script>
+  </body>
+</html>

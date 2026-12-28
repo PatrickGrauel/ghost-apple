@@ -36,7 +36,8 @@ chrome.runtime.onStartup.addListener(() => void respond({ type: "load" }, ""));
 
 // The menu item and the shortcut do the same as clicking the icon in a field.
 // Both APIs are missing until the browser has read the manifest of an update.
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
   chrome.contextMenus?.removeAll(() => {
     chrome.contextMenus.create({
       id: "fill",
@@ -64,8 +65,8 @@ chrome.runtime.onMessage.addListener((request: Request, sender, sendResponse) =>
   if (sender.id !== chrome.runtime.id) return;
   // Scripts in web pages may only do what the button in a field needs. In
   // particular, they never get the list, only the address for their own site.
-  const fromPopup = sender.url?.startsWith(chrome.runtime.getURL("")) ?? false;
-  if (!fromPopup && !["lookup", "create", "openICloud"].includes(request.type)) return;
+  const fromOwnPage = sender.url?.startsWith(chrome.runtime.getURL("")) ?? false;
+  if (!fromOwnPage && !["lookup", "create", "openICloud"].includes(request.type)) return;
 
   void respond(request, siteLabel(sender.tab?.url ?? sender.url)).then(sendResponse);
   return true;

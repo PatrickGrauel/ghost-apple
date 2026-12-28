@@ -3,6 +3,7 @@ import { failureText } from "./failure-text.ts";
 import { type Address, HOST_PERMISSION, SIGN_IN_URL } from "./icloud/client.ts";
 import { type Failure, type Response, send } from "./messages.ts";
 import { addressesFor, siteLabel } from "./site.ts";
+import { ALL_SITES } from "./site-access.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -35,8 +36,6 @@ const openICloud: Action = {
   },
 };
 const tryAgain: Action = { text: "Try again", run: load };
-/** Must match content_scripts in the manifest. */
-const ALL_SITES = "https://*/*";
 const allow = (origin: string): Action => ({
   text: "Allow access",
   run: async () => {

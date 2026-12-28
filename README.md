@@ -2,7 +2,7 @@
 
 A personal browser extension that creates and manages iCloud Hide My Email addresses. Not affiliated with Apple.
 
-**Status: early version.** A button in email fields fills in the address you already have for the site, or creates one, labels it with the site's domain and fills it in. The right-click menu and a shortcut (Control+Shift+G on a Mac, Alt+Shift+G elsewhere) do the same in any text field. The popup lists, searches, copies, creates, relabels, deactivates and reactivates addresses. It targets Firefox and Firefox-based browsers such as Zen, version 142 or later.
+**Status: early version.** A button in email fields fills in the address you already have for the site, or creates one, labels it with the site's domain and fills it in. The right-click menu and a shortcut (Control+Shift+G on a Mac, Alt+Shift+G elsewhere) do the same in any text field. The popup lists, searches, copies, creates, relabels, deactivates and reactivates addresses. A welcome page helps with signing in after installing. It runs in Firefox and Firefox-based browsers such as Zen (142 or later), and in Chrome (127 or later).
 
 To change the shortcut, open `about:addons`, then the gear menu, then **Manage Extension Shortcuts**.
 
@@ -12,7 +12,7 @@ Needs Node 24 or later.
 
 ```bash
 npm install
-npm run build          # writes dist/firefox
+npm run build          # writes dist/firefox and dist/chrome
 npm test               # mocked replies only, never contacts Apple
 npm run typecheck
 npm run lint:firefox   # Mozilla's add-on linter
@@ -20,7 +20,15 @@ npm run lint:firefox   # Mozilla's add-on linter
 
 To load it temporarily, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `dist/firefox/manifest.json`. It disappears when the browser quits.
 
-## Install permanently
+## Install in Chrome
+
+1. Run `npm install && npm run build`.
+2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `dist/chrome`.
+3. Reload pages that were already open.
+
+It stays installed as long as the folder does. After building again, press the reload button on its card.
+
+## Install permanently in Firefox
 
 Firefox only keeps add-ons signed by Mozilla. Signing is free and does not have to list the add-on publicly.
 
@@ -36,7 +44,8 @@ Firefox only keeps add-ons signed by Mozilla. Signing is free and does not have 
 - `src/address-cache.ts`: when to reuse the address list and when to ask iCloud again.
 - `src/background.ts`: runs iCloud calls for the popup and web pages, and handles the menu item and shortcut.
 - `src/content.ts`: the button in email fields. `src/email-field.ts` decides which fields get it.
-- `src/popup.*`: the popup.
+- `src/popup.*`: the popup. `src/welcome.*`: the page that opens after installing. `src/theme.css`: the look they share.
+- `src/manifest.json`: written for Firefox. `scripts/build.ts` adapts it for Chrome.
 
 ## Privacy
 
